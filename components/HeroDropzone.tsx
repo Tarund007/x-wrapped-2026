@@ -27,6 +27,7 @@ interface HeroDropzoneProps {
 }
 
 const LOADING_MESSAGES = [
+  "Mapping your 2026 terrain...",
   "Scanning 2026 timeline...",
   "Calculating reply ratios...",
   "Finding your Timeline Twin...",
@@ -92,8 +93,19 @@ export function HeroDropzone({
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#050505] px-4 py-10">
       <TopographicBg slideIndex={0} />
 
-      {/* Top-Right Donate CTA */}
-      <div className="fixed right-4 top-4 z-30 sm:right-6 sm:top-6">
+      {/* Top Navigation Header */}
+      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/icon.png"
+            alt="X Wrapped 2026"
+            className="h-6 w-6 rounded-lg shadow-[0_0_12px_rgba(0,229,255,0.55)]"
+          />
+          <span className="font-display text-sm font-extrabold tracking-tight text-white">
+            X WRAPPED <span className="text-[#1ED760]">2026</span>
+          </span>
+        </div>
+
         <a
           href="https://buymeacoffee.com/generaltd"
           target="_blank"
@@ -102,14 +114,23 @@ export function HeroDropzone({
         >
           <span>☕ Donate to fuel it</span>
         </a>
-      </div>
+      </header>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="relative z-10 flex w-full max-w-lg flex-col items-center text-center"
+        className="relative z-10 mt-10 flex w-full max-w-lg flex-col items-center text-center"
       >
+        {/* Prominent 112x112 Hero Brand Icon */}
+        <div className="relative mb-5">
+          <div className="absolute -inset-3 animate-pulse rounded-[32px] bg-gradient-to-tr from-[#1ED760]/35 via-[#00E5FF]/30 to-[#FF2E93]/25 blur-xl" />
+          <img
+            src="/icon.png"
+            alt="X Wrapped 2026"
+            className="relative h-28 w-28 rounded-[26px] border border-white/20 object-cover shadow-[0_0_35px_rgba(30,215,96,0.35)]"
+          />
+        </div>
         {/* Privacy Trust Pill */}
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-mono text-white/80 backdrop-blur-md">
           <ShieldCheck className="h-3.5 w-3.5 text-[#1ED760]" />
@@ -189,9 +210,15 @@ export function HeroDropzone({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.25 }}
-              className="mt-3 flex items-center gap-2 font-mono text-xs text-[#00E5FF]"
+              className="mt-3 flex items-center gap-2.5 font-mono text-xs text-[#00E5FF]"
             >
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1ED760]" />
+              <motion.img
+                src="/icon.png"
+                alt="Loading"
+                animate={{ rotate: 360, scale: [1, 1.12, 1] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                className="h-5 w-5 rounded-md shadow-[0_0_10px_rgba(30,215,96,0.6)]"
+              />
               <span>{LOADING_MESSAGES[loadingMsgIndex]}</span>
             </motion.div>
           )}

@@ -23,6 +23,13 @@ export const metadata: Metadata = {
   title: "X Wrapped 2026 — Your Year on the Timeline",
   description:
     "100% client-side Spotify Wrapped 2026 style analytics for your X (Twitter) archive. Zero backend, zero login.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
