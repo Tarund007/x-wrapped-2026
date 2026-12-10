@@ -6,13 +6,33 @@ import { Download, Share2, Check, Loader2 } from "lucide-react";
 import { WrappedAnalytics } from "@/lib/types";
 import { soundEngine } from "@/lib/sound";
 
+async function inlineIconForExport(imgEl: HTMLImageElement | null): Promise<string | null> {
+  if (!imgEl) return null;
+  if (imgEl.src.startsWith("data:")) return imgEl.src;
+  try {
+    const res = await fetch("/icon.png");
+    const blob = await res.blob();
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+    imgEl.src = dataUrl;
+    return dataUrl;
+  } catch {
+    return null;
+  }
+}
+
 export function Slide7Share({ data }: { data: WrappedAnalytics }) {
   const posterRef = useRef<HTMLDivElement>(null);
+  const iconRef = useRef<HTMLImageElement>(null);
   const [downloaded, setDownloaded] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const rawShareText = `My X Wrapped 2026:\n🏆 Archetype: ${data.archetype.title} (${data.archetype.rarity})\n📝 ${data.totalPosts} posts (${data.totalWords.toLocaleString()} words)\n❤️ ${data.totalLikesEarned.toLocaleString()} likes earned\n🦉 Peak Hour: ${data.peakHourLabel}\n\nGet yours:`;
+  const rawShareText = `My X Wrapped 2026:\n🏆 Archetype: ${data.archetype.title} (${data.archetype.rarity})\n📝 ${data.totalPosts} posts (${data.totalWords.toLocaleString()} words)\n❤️ ${data.totalLikesEarned.toLocaleString()} likes earned\n🦉 Peak Hour: ${data.peakHourLabel}\n\nGet yours: https://x-wrapped-2026-seven.vercel.app/`;
   const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(rawShareText)}`;
 
   const handleDownload = async (e: React.MouseEvent) => {
@@ -20,6 +40,7 @@ export function Slide7Share({ data }: { data: WrappedAnalytics }) {
     if (!posterRef.current) return;
     soundEngine.playClick();
     try {
+      await inlineIconForExport(iconRef.current);
       const dataUrl = await toPng(posterRef.current, {
         pixelRatio: 2,
         cacheBust: true,
@@ -42,6 +63,7 @@ export function Slide7Share({ data }: { data: WrappedAnalytics }) {
     setIsSharing(true);
 
     try {
+      await inlineIconForExport(iconRef.current);
       const blob = await toBlob(posterRef.current, {
         pixelRatio: 2,
         cacheBust: true,
@@ -68,7 +90,6 @@ export function Slide7Share({ data }: { data: WrappedAnalytics }) {
             if ((shareErr as Error)?.name === "AbortError") {
               return;
             }
-            // Fall through to desktop clipboard flow if native share fails
           }
         }
 
@@ -113,22 +134,23 @@ export function Slide7Share({ data }: { data: WrappedAnalytics }) {
         {/* Subtle gradient overlay */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#1ED760]/15 via-transparent to-[#FF2E93]/20" />
 
-        <div className="relative flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <img
-              src="/icon.png"
-              alt="X Wrapped 2026"
-              width={36}
-              height={36}
-              className="w-9 h-9 rounded-lg object-cover shrink-0 border border-white/20 shadow-[0_0_12px_rgba(30,215,96,0.45)]"
-            />
-            <span className="font-display whitespace-nowrap text-lg sm:text-xl font-black tracking-tight text-white">
+        <div className="relative flex items-center gap-3">
+          <img
+            ref={iconRef}
+            src="/icon.png"
+            alt="X Wrapped 2026"
+            width={36}
+            height={36}
+            className="w-9 h-9 rounded-lg object-cover shrink-0 border border-white/20 shadow-[0_0_12px_rgba(30,215,96,0.45)]"
+          />
+          <div className="flex flex-col min-w-0">
+            <span className="font-display text-sm sm:text-base font-black tracking-tight whitespace-nowrap text-white">
               X WRAPPED <span className="text-[#1ED760]">2026</span>
             </span>
+            <span className="text-xs font-mono text-zinc-400 truncate">
+              @{data.username}
+            </span>
           </div>
-          <span className="font-mono text-xs sm:text-sm text-white/60 truncate max-w-[130px]">
-            @{data.username}
-          </span>
         </div>
 
         <div className="relative mt-4 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5">
