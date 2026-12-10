@@ -32,7 +32,7 @@ export function Slide7Share({ data }: { data: WrappedAnalytics }) {
   const [isSharing, setIsSharing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const rawShareText = `My X Wrapped 2026:\n🏆 Archetype: ${data.archetype.title} (${data.archetype.rarity})\n📝 ${data.totalPosts} posts (${data.totalWords.toLocaleString()} words)\n❤️ ${data.totalLikesEarned.toLocaleString()} likes earned\n🦉 Peak Hour: ${data.peakHourLabel}\n\nGet yours: https://x-wrapped-2026-seven.vercel.app/`;
+  const rawShareText = `My X Wrapped 2026:\n🏆 Archetype: ${data.archetype.title} (${data.archetype.rarity})\n📝 ${data.totalPosts} posts (${data.totalWords.toLocaleString()} words)\n❤️ ${data.totalLikesEarned.toLocaleString()} likes earned\n🦉 Peak Hour: ${data.peakHourLabel}\n\nGet yours: https://x-wrapped-2026-general-td.vercel.app/`;
   const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(rawShareText)}`;
 
   const handleDownload = async (e: React.MouseEvent) => {
