@@ -13,13 +13,12 @@ interface TwitterApiIoTweet {
   inReplyToUsername?: string | null;
   quoted_tweet?: unknown;
   retweeted_tweet?: unknown;
+  author?: {
+    statusesCount?: number;
+  };
 }
 
 interface TwitterApiIoResponse {
-  status?: string;
-  code?: number;
-  msg?: string;
-  message?: string;
   data?: {
     tweets?: TwitterApiIoTweet[];
   };
@@ -50,23 +49,6 @@ interface CachedEntry {
 const CACHE_TTL_MS = 3600 * 1000; // 1 hour
 const CACHE_CONTROL_HEADER = "public, s-maxage=3600, stale-while-revalidate=86400";
 const memoryCache = new Map<string, CachedEntry>();
-
-async function fetchWithRateLimitRetry(url: string, apiKey: string): Promise<Response> {
-  const res = await fetch(url, {
-    headers: { "X-API-Key": apiKey },
-    cache: "no-store",
-  });
-
-  if (res.status === 429) {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    return fetch(url, {
-      headers: { "X-API-Key": apiKey },
-      cache: "no-store",
-    });
-  }
-
-  return res;
-}
 
 export async function GET(request: NextRequest) {
   const rawUsername = request.nextUrl.searchParams.get("username") || "";
@@ -115,54 +97,13 @@ export async function GET(request: NextRequest) {
   try {
     const collected: NormalizedTweetPayload[] = [];
     const seenIds = new Set<string>();
-    let cursor = "";
-    const maxPages = 15; // ~20 tweets/page => up to ~300 posts
     const jan1_2026 = new Date("2026-01-01T00:00:00.000Z").getTime();
 
-    for (let page = 0; page < maxPages; page++) {
-      const url = new URL("https://api.twitterapi.io/twitter/user/last_tweets");
-      url.searchParams.set("userName", handle);
-      if (cursor) {
-        url.searchParams.set("cursor", cursor);
-      }
-
-      const res = await fetchWithRateLimitRetry(url.toString(), apiKey);
-
-      if (res.status === 401 || res.status === 402 || res.status === 429) {
-        const reason =
-          res.status === 429
-            ? "X lookup is currently rate-limited."
-            : "X lookup API key was rejected or has insufficient credits.";
-        return NextResponse.json(
-          {
-            error: "API_UNAVAILABLE",
-            message: `${reason} Try the Sample 2026 Profile or upload your .zip archive below.`,
-          },
-          { status: res.status }
-        );
-      }
-
-      if (!res.ok) {
-        return NextResponse.json(
-          {
-            error: "API_UNAVAILABLE",
-            message: `Could not fetch @${handle} (HTTP ${res.status}). Try the Sample 2026 Profile or upload your .zip archive below.`,
-          },
-          { status: res.status }
-        );
-      }
-
-      const json = (await res.json()) as TwitterApiIoResponse;
-      const pageTweets = json.data?.tweets ?? json.tweets ?? [];
-
-      if (!Array.isArray(pageTweets) || pageTweets.length === 0) {
-        break;
-      }
-
+    const pushTweets = (pageTweets: TwitterApiIoTweet[], pageIndex: number) => {
       let hitPre2026 = false;
       for (let i = 0; i < pageTweets.length; i++) {
         const t = pageTweets[i];
-        const id = String(t.id || `page-${page}-idx-${i}`);
+        const id = String(t.id || `page-${pageIndex}-idx-${i}`);
         if (seenIds.has(id)) continue;
         seenIds.add(id);
 
@@ -191,19 +132,35 @@ export async function GET(request: NextRequest) {
           inReplyToScreenName: t.inReplyToUsername || undefined,
         });
       }
+      return hitPre2026;
+    };
 
-      if (
-        collected.length >= 300 ||
-        hitPre2026 ||
-        !json.has_next_page ||
-        !json.next_cursor
-      ) {
-        break;
-      }
-      cursor = json.next_cursor;
+    // Page 1
+    const url1 = new URL("https://api.twitterapi.io/twitter/user/last_tweets");
+    url1.searchParams.set("userName", handle);
+
+    const res1 = await fetch(url1.toString(), {
+      headers: { "X-API-Key": apiKey },
+      cache: "no-store",
+    });
+
+    if (!res1.ok) {
+      const errText = await res1.text();
+      console.error("[/api/wrapped] Upstream failed:", res1.status, errText);
+      return NextResponse.json(
+        {
+          error: "UPSTREAM_ERROR",
+          status: res1.status,
+          message: errText,
+        },
+        { status: res1.status }
+      );
     }
 
-    if (collected.length === 0) {
+    const json1 = (await res1.json()) as TwitterApiIoResponse;
+    const page1Tweets = json1.data?.tweets ?? json1.tweets ?? [];
+
+    if (!Array.isArray(page1Tweets) || page1Tweets.length === 0) {
       return NextResponse.json(
         {
           error: "NO_POSTS_FOUND",
@@ -211,6 +168,52 @@ export async function GET(request: NextRequest) {
         },
         { status: 404 }
       );
+    }
+
+    const statusesCount = page1Tweets[0]?.author?.statusesCount ?? 0;
+    if (statusesCount > 500) {
+      return NextResponse.json(
+        {
+          error: "LARGE_ACCOUNT",
+          postCount: statusesCount,
+        },
+        { status: 422 }
+      );
+    }
+
+    const hitPre2026Page1 = pushTweets(page1Tweets, 0);
+
+    // Page 2 (max 2 pages total, 5200ms delay for 0.2 QPS free-tier limit)
+    if (!hitPre2026Page1 && json1.has_next_page && json1.next_cursor) {
+      await new Promise((r) => setTimeout(r, 5200));
+
+      const url2 = new URL("https://api.twitterapi.io/twitter/user/last_tweets");
+      url2.searchParams.set("userName", handle);
+      url2.searchParams.set("cursor", json1.next_cursor);
+
+      const res2 = await fetch(url2.toString(), {
+        headers: { "X-API-Key": apiKey },
+        cache: "no-store",
+      });
+
+      if (!res2.ok) {
+        const errText = await res2.text();
+        console.error("[/api/wrapped] Upstream failed:", res2.status, errText);
+        return NextResponse.json(
+          {
+            error: "UPSTREAM_ERROR",
+            status: res2.status,
+            message: errText,
+          },
+          { status: res2.status }
+        );
+      }
+
+      const json2 = (await res2.json()) as TwitterApiIoResponse;
+      const page2Tweets = json2.data?.tweets ?? json2.tweets ?? [];
+      if (Array.isArray(page2Tweets) && page2Tweets.length > 0) {
+        pushTweets(page2Tweets, 1);
+      }
     }
 
     memoryCache.set(cacheKey, {
@@ -232,12 +235,12 @@ export async function GET(request: NextRequest) {
       }
     );
   } catch (err) {
-    console.error("Error in /api/wrapped:", err);
+    console.error("[/api/wrapped] Unexpected error:", err);
     return NextResponse.json(
       {
-        error: "API_UNAVAILABLE",
-        message:
-          "Network error while looking up @username. Try the Sample 2026 Profile or upload your .zip archive below.",
+        error: "UPSTREAM_ERROR",
+        status: 500,
+        message: "Network error while looking up @username.",
       },
       { status: 500 }
     );

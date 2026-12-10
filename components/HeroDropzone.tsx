@@ -236,6 +236,8 @@ export function HeroDropzone({
 
         {/* Dropzone */}
         <div
+          id="zip-dropzone"
+          tabIndex={-1}
           onDragOver={(e) => {
             e.preventDefault();
             setIsDragging(true);

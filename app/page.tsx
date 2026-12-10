@@ -18,6 +18,7 @@ export default function HomePage() {
   const [loadingMode, setLoadingMode] = useState<"zip" | "username" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [profileCount, setProfileCount] = useState<number | null>(null);
+  const [showLargeAccountModal, setShowLargeAccountModal] = useState(false);
   const hasIncrementedRef = useRef(false);
 
   useEffect(() => {
@@ -94,7 +95,13 @@ export default function HomePage() {
         tweets?: ApiWrappedTweet[];
         error?: string;
         message?: string;
+        postCount?: number;
       };
+
+      if (data.error === "LARGE_ACCOUNT" || (data.postCount && data.postCount > 500)) {
+        setShowLargeAccountModal(true);
+        return;
+      }
 
       if (!res.ok || !data.tweets) {
         setError(
@@ -153,14 +160,63 @@ export default function HomePage() {
   }
 
   return (
-    <HeroDropzone
-      onFilesSelected={handleFilesSelected}
-      onUsernameSubmit={handleUsernameSubmit}
-      onTrySample={handleTrySample}
-      isLoading={isLoading}
-      loadingMode={loadingMode}
-      error={error}
-      profileCount={profileCount}
-    />
+    <>
+      <HeroDropzone
+        onFilesSelected={handleFilesSelected}
+        onUsernameSubmit={handleUsernameSubmit}
+        onTrySample={handleTrySample}
+        isLoading={isLoading}
+        loadingMode={loadingMode}
+        error={error}
+        profileCount={profileCount}
+      />
+
+      {showLargeAccountModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          onClick={() => setShowLargeAccountModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-3xl border border-white/15 bg-[#0D0D0D]/95 p-6 text-center shadow-[0_0_60px_rgba(30,215,96,0.2)] backdrop-blur-2xl"
+          >
+            <h2 className="font-display text-2xl font-extrabold text-white">
+              I&apos;m sorry — too many posts for our free tier! 😅
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-white/75">
+              X Wrapped 2026 is currently running on a free API tier, so instant
+              @handle lookup can&apos;t process accounts with 500+ posts right now.
+              Soon we&apos;ll upgrade it to handle large timelines!
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2.5">
+              <button
+                onClick={() => {
+                  setShowLargeAccountModal(false);
+                  const el = document.getElementById("zip-dropzone");
+                  if (el) {
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    el.focus();
+                  }
+                }}
+                className="w-full rounded-2xl bg-gradient-to-r from-[#1ED760] to-[#00E5FF] px-5 py-3.5 font-display text-sm font-bold text-black shadow-[0_0_24px_rgba(30,215,96,0.35)] transition hover:scale-[1.02] active:scale-[0.98]"
+              >
+                Upload Your X .zip Archive (Handles Unlimited Posts)
+              </button>
+
+              <button
+                onClick={() => {
+                  setShowLargeAccountModal(false);
+                  handleTrySample();
+                }}
+                className="w-full rounded-2xl border border-white/15 bg-white/[0.06] px-5 py-3 font-display text-sm font-bold text-white transition hover:border-[#1ED760]/60 hover:bg-white/10"
+              >
+                Try Sample 2026 Profile
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
