@@ -113,18 +113,20 @@ export function Slide7Share({ data }: { data: WrappedAnalytics }) {
         {/* Subtle gradient overlay */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#1ED760]/15 via-transparent to-[#FF2E93]/20" />
 
-        <div className="relative flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="relative flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="/icon.png"
               alt="X Wrapped 2026"
-              className="h-6 w-6 rounded-lg border border-white/20 shadow-[0_0_12px_rgba(30,215,96,0.45)]"
+              width={36}
+              height={36}
+              className="w-9 h-9 rounded-lg object-cover shrink-0 border border-white/20 shadow-[0_0_12px_rgba(30,215,96,0.45)]"
             />
-            <span className="font-display text-lg font-extrabold tracking-tight text-white">
+            <span className="font-display whitespace-nowrap text-lg sm:text-xl font-black tracking-tight text-white">
               X WRAPPED <span className="text-[#1ED760]">2026</span>
             </span>
           </div>
-          <span className="font-mono text-[11px] text-white/60">
+          <span className="font-mono text-xs sm:text-sm text-white/60 truncate max-w-[130px]">
             @{data.username}
           </span>
         </div>

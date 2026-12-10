@@ -110,9 +110,10 @@ export function HeroDropzone({
           href="https://buymeacoffee.com/generaltd"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 font-mono text-xs text-white/85 backdrop-blur-md transition hover:border-[#1ED760]/60 hover:bg-[#1ED760]/15 hover:text-white"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 font-mono text-xs sm:text-sm text-white/85 backdrop-blur-md transition hover:border-[#1ED760]/60 hover:bg-[#1ED760]/15 hover:text-white"
         >
-          <span>☕ Donate to fuel it</span>
+          <span className="sm:hidden">☕ Fuel it</span>
+          <span className="hidden sm:inline">☕ Donate to fuel it</span>
         </a>
       </header>
 
@@ -158,7 +159,7 @@ export function HeroDropzone({
         )}
 
         {/* Display Header */}
-        <h1 className="font-display text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
+        <h1 className="font-display max-w-full text-[clamp(2.1rem,9.5vw,4.5rem)] font-extrabold leading-none tracking-tight text-white">
           X WRAPPED{" "}
           <span className="bg-gradient-to-r from-[#1ED760] via-[#00E5FF] to-[#FF2E93] bg-clip-text text-transparent">
             2026
