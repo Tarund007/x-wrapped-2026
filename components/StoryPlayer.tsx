@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Volume2, VolumeX, RotateCcw } from "lucide-react";
+import JSZip from "jszip";
+import { toBlob } from "html-to-image";
 import { WrappedAnalytics } from "@/lib/types";
 import { TopographicBg } from "./TopographicBg";
 import { soundEngine } from "@/lib/sound";
@@ -27,7 +29,52 @@ export function StoryPlayer({ data, onReset }: StoryPlayerProps) {
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+  const [isExportingAll, setIsExportingAll] = useState(false);
   const lastTickRef = useRef<number>(Date.now());
+  const exportSlideRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const handleDownloadAllSlides = useCallback(async () => {
+    if (isExportingAll) return;
+    setIsExportingAll(true);
+    soundEngine.playClick();
+
+    try {
+      // Wait for offscreen slides & animations to mount
+      await new Promise((r) => setTimeout(r, 600));
+
+      const zip = new JSZip();
+      const names = [
+        "01-intro-terrain.png",
+        "02-x-receipts.png",
+        "03-banger-of-2026.png",
+        "04-x-age.png",
+        "05-timeline-twin.png",
+        "06-poster-card.png",
+        "07-summary-poster.png",
+      ];
+
+      for (let i = 0; i < 7; i++) {
+        const el = exportSlideRefs.current[i];
+        if (!el) continue;
+        const blob = await toBlob(el, { pixelRatio: 2, cacheBust: true });
+        if (blob) {
+          zip.file(names[i], blob);
+        }
+      }
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `x-wrapped-2026-${data.username}-all-slides.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Failed to export all slides:", err);
+    } finally {
+      setIsExportingAll(false);
+    }
+  }, [data.username, isExportingAll]);
 
   const goNext = useCallback(() => {
     setCurrentSlide((prev) => {
@@ -212,11 +259,46 @@ export function StoryPlayer({ data, onReset }: StoryPlayerProps) {
               )}
               {currentSlide === 4 && <Slide5TimelineTwin data={data} />}
               {currentSlide === 5 && <Slide6TradingCard data={data} />}
-              {currentSlide === 6 && <Slide7Share data={data} />}
+              {currentSlide === 6 && (
+                <Slide7Share
+                  data={data}
+                  onDownloadAll={handleDownloadAllSlides}
+                  isExportingAll={isExportingAll}
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Offscreen 7-Slide Export Container */}
+      {isExportingAll && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed -left-[9999px] top-0 flex flex-col gap-4"
+        >
+          {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
+            <div
+              key={idx}
+              ref={(el) => {
+                exportSlideRefs.current[idx] = el;
+              }}
+              className="relative flex h-[820px] w-[430px] flex-col justify-center overflow-hidden bg-[#050505] px-5 py-8"
+            >
+              <TopographicBg slideIndex={idx} />
+              <div className="relative z-10">
+                {idx === 0 && <Slide1Intro data={data} />}
+                {idx === 1 && <Slide2Receipts data={data} />}
+                {idx === 2 && <Slide3Banger data={data} />}
+                {idx === 3 && <Slide4GuessAge data={data} onInteract={() => {}} />}
+                {idx === 4 && <Slide5TimelineTwin data={data} />}
+                {idx === 5 && <Slide6TradingCard data={data} />}
+                {idx === 6 && <Slide7Share data={data} />}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

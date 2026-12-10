@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { toBlob, toPng } from "html-to-image";
-import { Download, Share2, Check, Loader2 } from "lucide-react";
+import { Download, Share2, Check, Loader2, FolderArchive } from "lucide-react";
 import { WrappedAnalytics } from "@/lib/types";
 import { soundEngine } from "@/lib/sound";
 
@@ -25,7 +25,15 @@ async function inlineIconForExport(imgEl: HTMLImageElement | null): Promise<stri
   }
 }
 
-export function Slide7Share({ data }: { data: WrappedAnalytics }) {
+export function Slide7Share({
+  data,
+  onDownloadAll,
+  isExportingAll = false,
+}: {
+  data: WrappedAnalytics;
+  onDownloadAll?: () => Promise<void>;
+  isExportingAll?: boolean;
+}) {
   const posterRef = useRef<HTMLDivElement>(null);
   const iconRef = useRef<HTMLImageElement>(null);
   const [downloaded, setDownloaded] = useState(false);
@@ -240,6 +248,30 @@ export function Slide7Share({ data }: { data: WrappedAnalytics }) {
           )}
         </button>
       </div>
+
+      {/* Download All 7 Slides (.zip) */}
+      {onDownloadAll && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            void onDownloadAll();
+          }}
+          disabled={isExportingAll}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] py-2.5 font-mono text-xs font-semibold text-white/90 backdrop-blur-md transition hover:border-[#00E5FF]/60 hover:bg-white/10 disabled:opacity-60"
+        >
+          {isExportingAll ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00E5FF]" />
+              <span>Exporting all 7 slides (.zip)...</span>
+            </>
+          ) : (
+            <>
+              <FolderArchive className="h-3.5 w-3.5 text-[#00E5FF]" />
+              <span>Download All 7 Pages (.zip)</span>
+            </>
+          )}
+        </button>
+      )}
 
       {/* Compact Donate Support Banner */}
       <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 backdrop-blur-md">
