@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Syne, Inter, JetBrains_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const syne = Syne({
@@ -44,6 +45,7 @@ export default function RootLayout({
     >
       <body className="bg-[#050505] text-white antialiased selection:bg-[#1ED760] selection:text-black overflow-x-hidden">
         {children}
+        <Analytics />
       </body>
     </html>
   );
