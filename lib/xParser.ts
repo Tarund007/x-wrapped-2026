@@ -1,4 +1,4 @@
-import JSZip from "jszip";
+import { unzipSync, strFromU8 } from "fflate";
 import { ParsedTweet } from "./types";
 
 export interface XArchiveRawData {
@@ -114,34 +114,37 @@ export async function parseXFiles(files: File[]): Promise<XArchiveRawData> {
     const lowerName = file.name.toLowerCase();
 
     if (lowerName.endsWith(".zip")) {
-      const zip = await JSZip.loadAsync(file);
-      const entries = Object.keys(zip.files);
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const extracted = unzipSync(buf, {
+        filter: (entry) => {
+          const base = entry.name.toLowerCase().split("/").pop() || "";
+          return (
+            base === "tweets.js" ||
+            base === "tweet.js" ||
+            base.startsWith("tweets-part") ||
+            base === "note-tweet.js" ||
+            base === "like.js" ||
+            base === "account.js"
+          );
+        },
+      });
 
-      for (const path of entries) {
-        const lowerPath = path.toLowerCase();
-        if (zip.files[path].dir) continue;
+      for (const [path, data] of Object.entries(extracted)) {
+        const base = path.toLowerCase().split("/").pop() || "";
+        const content = strFromU8(data);
+        const parsedArr = parseYtdJsContent(content);
 
-        if (
-          lowerPath.endsWith("tweets.js") ||
-          lowerPath.endsWith("tweet.js") ||
-          lowerPath.includes("tweets-part") ||
-          lowerPath.endsWith("note-tweet.js")
-        ) {
-          const content = await zip.files[path].async("string");
-          const parsedArr = parseYtdJsContent(content);
-          tweets = tweets.concat(extractTweetsFromArray(parsedArr));
-        } else if (lowerPath.endsWith("like.js")) {
-          const content = await zip.files[path].async("string");
-          const parsedArr = parseYtdJsContent(content);
+        if (base === "like.js") {
           likesGivenCount += parsedArr.length;
-        } else if (lowerPath.endsWith("account.js")) {
-          const content = await zip.files[path].async("string");
-          const parsedArr = parseYtdJsContent(content) as Array<{
+        } else if (base === "account.js") {
+          const accArr = parsedArr as Array<{
             account?: { username?: string };
           }>;
-          if (parsedArr[0]?.account?.username) {
-            username = parsedArr[0].account.username;
+          if (accArr[0]?.account?.username) {
+            username = accArr[0].account.username;
           }
+        } else {
+          tweets = tweets.concat(extractTweetsFromArray(parsedArr));
         }
       }
     } else if (lowerName.endsWith(".js") || lowerName.endsWith(".json")) {
